@@ -130,6 +130,11 @@ export default function BookForm({ book }: BookFormProps) {
       formData.set('status', status);
       if (productType === 'physical') formData.set('ebook_path', '');
 
+      // Files are uploaded directly to Supabase. Send only their storage paths
+      // and the remaining book metadata through the Server Action.
+      formData.delete('cover_file');
+      formData.delete('ebook_file');
+
       const result = await saveBook(formData);
 
       if (result.status === 'error' || !result.id) {
