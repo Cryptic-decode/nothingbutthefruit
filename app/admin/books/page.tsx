@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 interface BooksPageProps {
   searchParams: Promise<{
     archived?: string;
+    deleted?: string;
     error?: string;
     format?: string;
     q?: string;
@@ -47,6 +48,7 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
   await requireAdmin();
   const {
     archived,
+    deleted,
     error: queryError,
     format: requestedFormat,
     q: requestedQuery,
@@ -95,6 +97,11 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
       {archived === '1' && (
         <p role="status" className="mt-8 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           The book was archived. You can restore it at any time.
+        </p>
+      )}
+      {deleted === '1' && (
+        <p role="status" className="mt-8 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          The book was permanently deleted.
         </p>
       )}
       {queryError && (

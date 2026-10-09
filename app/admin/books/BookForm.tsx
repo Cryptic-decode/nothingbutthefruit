@@ -10,12 +10,14 @@ import type {
   BookPublicationStatus,
   Database,
 } from '@/app/lib/supabase/database.types';
+import BookFileField from './BookFileField';
 import { saveBook } from './actions';
 
 type BookRow = Database['public']['Tables']['books']['Row'];
 
 interface BookFormProps {
   book?: BookRow;
+  coverPreviewUrl?: string | null;
 }
 
 const productOptions = [
@@ -52,7 +54,7 @@ function fileNameFromPath(path: string | null): string | null {
   return path?.split('/').pop() ?? null;
 }
 
-export default function BookForm({ book }: BookFormProps) {
+export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
   const router = useRouter();
   const [title, setTitle] = useState(book?.title ?? '');
   const [productType, setProductType] = useState<BookProductType>(
@@ -164,7 +166,8 @@ export default function BookForm({ book }: BookFormProps) {
       }
 
       await Promise.all(cleanup);
-      router.push(`/admin/books/${result.id}?saved=1`);
+      const successState = book ? 'saved=1' : 'created=1';
+      router.push(`/admin/books/${result.id}?${successState}`);
       router.refresh();
     } catch (error) {
       await Promise.all(uploaded.map((file) => removeFile(file.bucket, file.path)));
@@ -292,27 +295,16 @@ export default function BookForm({ book }: BookFormProps) {
           </p>
         </div>
 
-        <div>
-          <label htmlFor="cover-file" className="mb-2 block text-sm font-bold text-gray-900">
-            Cover image
-          </label>
-          <input
-            id="cover-file"
-            name="cover_file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="block w-full rounded-xl border border-stone-300 bg-stone-50 text-sm text-gray-700 file:mr-4 file:border-0 file:border-r file:border-stone-300 file:bg-white file:px-4 file:py-3 file:font-bold file:text-purple-700 hover:file:bg-purple-50"
-          />
-          <p className="mt-2 text-sm text-gray-500">
-            JPG, PNG, or WebP. Maximum 10 MB.
-          </p>
-          {book?.cover_path && (
-            <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-6 text-emerald-900">
-              Current cover: <span className="font-semibold">{fileNameFromPath(book.cover_path)}</span>.
-              Choose a new image only if you want to replace it.
-            </p>
-          )}
-        </div>
+        <BookFileField
+          inputId="cover-file"
+          name="cover_file"
+          label="Cover image"
+          kind="cover"
+          accept="image/jpeg,image/png,image/webp"
+          helpText="JPG, PNG, or WebP. Maximum 10 MB."
+          currentFileName={fileNameFromPath(book?.cover_path ?? null)}
+          currentPreviewUrl={coverPreviewUrl}
+        />
 
         <div>
           <label htmlFor="cover-alt" className="mb-2 block text-sm font-bold text-gray-900">
@@ -330,27 +322,15 @@ export default function BookForm({ book }: BookFormProps) {
         </div>
 
         {productType === 'ebook' && (
-          <div>
-            <label htmlFor="ebook-file" className="mb-2 block text-sm font-bold text-gray-900">
-              eBook file
-            </label>
-            <input
-              id="ebook-file"
-              name="ebook_file"
-              type="file"
-              accept="application/pdf,application/epub+zip,.pdf,.epub"
-              className="block w-full rounded-xl border border-stone-300 bg-stone-50 text-sm text-gray-700 file:mr-4 file:border-0 file:border-r file:border-stone-300 file:bg-white file:px-4 file:py-3 file:font-bold file:text-purple-700 hover:file:bg-purple-50"
-            />
-            <p className="mt-2 text-sm text-gray-500">
-              PDF or EPUB. Maximum 100 MB.
-            </p>
-            {book?.ebook_path && (
-              <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-6 text-emerald-900">
-                Current eBook: <span className="font-semibold">{fileNameFromPath(book.ebook_path)}</span>.
-                Choose a new file only if you want to replace it.
-              </p>
-            )}
-          </div>
+          <BookFileField
+            inputId="ebook-file"
+            name="ebook_file"
+            label="eBook file"
+            kind="ebook"
+            accept="application/pdf,application/epub+zip,.pdf,.epub"
+            helpText="PDF or EPUB. Maximum 100 MB."
+            currentFileName={fileNameFromPath(book?.ebook_path ?? null)}
+          />
         )}
       </div>
 
@@ -374,7 +354,7 @@ export default function BookForm({ book }: BookFormProps) {
             disabled={isSubmitting}
             className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-black shadow-md transition-[background-color,box-shadow,transform] hover:-translate-y-0.5 hover:bg-amber-500 hover:shadow-lg active:translate-y-0 disabled:cursor-wait disabled:opacity-70 disabled:transform-none"
           >
-            {isSubmitting ? 'Saving…' : book ? 'Save changes' : 'Create book'}
+            {isSubmitting ? 'Saving…' : book ? 'Update book' : 'Create book'}
           </button>
           <Link
             href="/admin/books"

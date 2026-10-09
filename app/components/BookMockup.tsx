@@ -48,8 +48,8 @@ export default function BookMockup({
   const pageColor4 = '#d5cfc5';
   const pageShadow = 'rgba(0,0,0,0.08)';
 
-  const pageWidth = 7;
-  const bottomPageHeight = 5;
+  const pageWidth = 9;
+  const bottomPageHeight = 6;
 
   return (
     <motion.div
@@ -71,7 +71,7 @@ export default function BookMockup({
         className="relative w-full h-full"
         style={{
           transformStyle: 'preserve-3d',
-          transform: 'rotateY(3deg)',
+          transform: 'rotateY(5deg)',
         }}
         transition={{ type: 'spring', stiffness: 200, damping: 15 }}
       >
@@ -166,7 +166,7 @@ export default function BookMockup({
             zIndex: 2,
             boxShadow: `0 1px 3px rgba(0,0,0,0.1),
                  -2px 2px 4px rgba(0,0,0,0.08),
-                 -6px 6px 16px rgba(0,0,0,0.12)`,
+                 -8px 9px 22px rgba(0,0,0,0.16)`,
           }}
         >
           <Image

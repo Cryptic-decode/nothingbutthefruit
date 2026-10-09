@@ -30,13 +30,15 @@ export default function EbookCard({ book }: EbookCardProps) {
         href={`/books/${book.slug}`}
         className="flex h-full flex-col rounded-[1.25rem] border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:border-purple-200 hover:shadow-[0_18px_45px_rgba(76,29,149,0.10)] sm:p-5"
       >
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#f7f2e9] p-5 sm:p-7">
-          <BookMockup
-            src={book.coverUrl}
-            alt=""
-            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw"
-            className="h-full w-full"
-          />
+        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-[#f7f2e9] p-5 sm:p-7">
+          <div className="aspect-[2/3] h-full max-w-full">
+            <BookMockup
+              src={book.coverUrl}
+              alt=""
+              sizes="(max-width: 640px) 55vw, (max-width: 1024px) 28vw, 18vw"
+              className="h-full w-full"
+            />
+          </div>
           <span className="absolute left-3 top-3 rounded-full bg-purple-800 px-3 py-1 text-xs font-bold text-white shadow-sm">
             Digital edition
           </span>

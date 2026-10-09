@@ -5,7 +5,8 @@ import { requireAdmin } from '@/app/lib/supabase/auth';
 import { createClient } from '@/app/lib/supabase/server';
 import ConfirmActionButton from '../../components/ConfirmActionButton';
 import BookForm from '../BookForm';
-import { archiveBook, restoreBook } from '../actions';
+import BookSaveSuccessDialog from '../BookSaveSuccessDialog';
+import { archiveBook, deleteBook, restoreBook } from '../actions';
 
 export const metadata: Metadata = {
   title: 'Edit book',
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 interface EditBookPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
+    created?: string;
     error?: string;
     restored?: string;
     saved?: string;
@@ -29,7 +31,12 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
 
   if (error || !book) notFound();
 
+  const coverPreviewUrl = book.cover_path
+    ? supabase.storage.from('book-covers').getPublicUrl(book.cover_path).data.publicUrl
+    : null;
+
   const archiveAction = archiveBook.bind(null, book.id);
+  const deleteAction = deleteBook.bind(null, book.id);
   const restoreAction = restoreBook.bind(null, book.id);
 
   return (
@@ -44,7 +51,7 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
             Edit book
           </h1>
         </div>
-        <div className="sm:pt-8">
+        <div className="flex flex-wrap gap-3 sm:justify-end sm:pt-8">
           {book.status === 'archived' ? (
             <form action={restoreAction}>
               <button
@@ -62,12 +69,30 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
               triggerLabel="Archive book"
               confirmLabel="Yes, archive it"
               pendingLabel="Archiving…"
-              tone="danger"
-              triggerClassName="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-red-200 px-5 py-2.5 text-sm font-bold text-red-700 hover:border-red-700 hover:bg-red-50"
+              triggerClassName="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-stone-300 bg-white px-5 py-2.5 text-sm font-bold text-gray-800 transition-colors hover:border-purple-700 hover:bg-purple-50 hover:text-purple-800"
             />
           )}
+          <ConfirmActionButton
+            action={deleteAction}
+            title="Permanently delete this book?"
+            description="This will permanently remove the book, its cover, and its eBook file. This action cannot be undone. Archiving is the safer option if you may need it later."
+            triggerLabel="Delete permanently"
+            confirmLabel="Yes, delete it"
+            pendingLabel="Deleting…"
+            tone="danger"
+            triggerClassName="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-red-700 bg-red-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:border-red-800 hover:bg-red-800"
+          />
         </div>
       </div>
+
+      {query.created === '1' && (
+        <BookSaveSuccessDialog
+          productType={book.product_type}
+          slug={book.slug}
+          status={book.status}
+          title={book.title}
+        />
+      )}
 
       {query.saved === '1' && (
         <p role="status" className="mt-7 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
@@ -86,7 +111,7 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
       )}
 
       <div className="mt-9">
-        <BookForm book={book} />
+        <BookForm book={book} coverPreviewUrl={coverPreviewUrl} />
       </div>
     </div>
   );

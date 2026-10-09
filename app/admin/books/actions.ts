@@ -243,3 +243,36 @@ export async function restoreBook(id: string): Promise<void> {
   revalidateBookRoutes(id);
   redirect(`/admin/books/${id}?restored=1`);
 }
+
+export async function deleteBook(id: string): Promise<void> {
+  await requireAdmin();
+  if (!uuidPattern.test(id)) redirect('/admin/books?error=invalid');
+
+  const supabase = await createClient();
+  const { data: book, error: bookError } = await supabase
+    .from('books')
+    .select('cover_path, ebook_path')
+    .eq('id', id)
+    .single();
+
+  if (bookError || !book) redirect(`/admin/books/${id}?error=delete`);
+
+  const { error: deleteError } = await supabase.from('books').delete().eq('id', id);
+  if (deleteError) redirect(`/admin/books/${id}?error=delete`);
+
+  const fileRemovals = [
+    book.cover_path
+      ? supabase.storage.from('book-covers').remove([book.cover_path])
+      : Promise.resolve(null),
+    book.ebook_path
+      ? supabase.storage.from('ebooks').remove([book.ebook_path])
+      : Promise.resolve(null),
+  ];
+
+  // The catalog record is authoritative. A storage cleanup failure should not
+  // make a successfully deleted book appear to still exist in the dashboard.
+  await Promise.allSettled(fileRemovals);
+
+  revalidateBookRoutes(id);
+  redirect('/admin/books?deleted=1');
+}
