@@ -48,15 +48,13 @@ export default function EbookDetail({ book }: EbookDetailProps) {
           <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5 xl:col-span-4">
               <div className="relative mx-auto aspect-[3/4] w-full max-w-md rounded-[2rem] border border-stone-200 bg-white p-8 shadow-[0_24px_70px_rgba(54,35,18,0.10)] sm:p-10">
-                <div className="mx-auto aspect-[2/3] h-full max-w-full">
-                  <BookMockup
-                    src={book.coverUrl}
-                    alt={book.coverAlt}
-                    priority
-                    sizes="(max-width: 1024px) 60vw, 24vw"
-                    className="h-full w-full"
-                  />
-                </div>
+                <BookMockup
+                  src={book.coverUrl}
+                  alt={book.coverAlt}
+                  priority
+                  sizes="(max-width: 1024px) 80vw, 32vw"
+                  className="h-full w-full"
+                />
               </div>
             </div>
 

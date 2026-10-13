@@ -30,16 +30,14 @@ export default function EbookCard({ book }: EbookCardProps) {
         href={`/books/${book.slug}`}
         className="flex h-full flex-col rounded-[1.25rem] border border-stone-200 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:border-purple-200 hover:shadow-[0_18px_45px_rgba(76,29,149,0.10)] sm:p-5"
       >
-        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-[#f7f2e9] p-5 sm:p-7">
-          <div className="aspect-[2/3] h-full max-w-full">
-            <BookMockup
-              src={book.coverUrl}
-              alt=""
-              sizes="(max-width: 640px) 55vw, (max-width: 1024px) 28vw, 18vw"
-              className="h-full w-full"
-            />
-          </div>
-          <span className="absolute left-3 top-3 rounded-full bg-purple-800 px-3 py-1 text-xs font-bold text-white shadow-sm">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#f7f2e9] p-5 sm:p-7">
+          <BookMockup
+            src={book.coverUrl}
+            alt=""
+            sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw"
+            className="h-full w-full"
+          />
+          <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold text-purple-800 shadow-sm">
             Digital edition
           </span>
         </div>
@@ -58,7 +56,18 @@ export default function EbookCard({ book }: EbookCardProps) {
             <span className="block text-lg font-bold text-gray-950">
               ${book.price.toFixed(2)}
             </span>
-            <span className="text-sm font-bold text-purple-700">View eBook</span>
+            <span className="inline-flex items-center gap-1.5 text-sm font-bold text-purple-700">
+              View book
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14m-5-5 5 5-5 5" />
+              </svg>
+            </span>
           </div>
         </div>
       </Link>

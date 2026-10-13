@@ -2,7 +2,17 @@
 
 import Image from 'next/image';
 import { motion, useReducedMotion } from 'framer-motion';
+import { useId } from 'react';
 import type { BookDisplayVariant } from '../lib/books';
+
+const blankMockupSrc = '/book-covers/Blank%20Hardcover%20Book%20Mockup.png';
+
+const coverProjection =
+  'matrix3d(1.03856953,-0.06186323,0,0.00002331,0.00610026,1.00542315,0,0.00000694,0,0,1,0,334,126,0,1)';
+
+const frontFacePath = 'M334 126 L1018 83 L1017 1129 L338 1188 Z';
+const spineFacePath =
+  'M227 110 L334 126 L338 1188 L244 1176 Q228 1160 228 1118 L228 176 Q228 130 227 110 Z';
 
 interface BookMockupProps {
   src: string;
@@ -22,6 +32,12 @@ export default function BookMockup({
   className = '',
 }: BookMockupProps) {
   const reduceMotion = useReducedMotion();
+  const isRemoteImage = /^https?:\/\//.test(src);
+  const instanceId = useId().replace(/:/g, '');
+  const frontClipId = `book-front-clip-${instanceId}`;
+  const frontShadeId = `book-front-shade-${instanceId}`;
+  const spineClipId = `book-spine-clip-${instanceId}`;
+  const spineShadeId = `book-spine-shade-${instanceId}`;
 
   if (variant === 'rendered' || variant === 'landscape') {
     return (
@@ -34,6 +50,7 @@ export default function BookMockup({
           src={src}
           alt={alt}
           fill
+          unoptimized={isRemoteImage}
           className="object-contain drop-shadow-2xl"
           priority={priority}
           sizes={sizes || '(max-width: 768px) 100vw, 50vw'}
@@ -42,179 +59,121 @@ export default function BookMockup({
     );
   }
 
-  const pageColor1 = '#f0ebe3';
-  const pageColor2 = '#e8e2d8';
-  const pageColor3 = '#ddd7cc';
-  const pageColor4 = '#d5cfc5';
-  const pageShadow = 'rgba(0,0,0,0.08)';
-
-  const pageWidth = 9;
-  const bottomPageHeight = 6;
-
   return (
     <motion.div
       className={`group relative ${className}`}
-      style={{ perspective: '1200px' }}
       whileHover={reduceMotion ? undefined : { scale: 1.02 }}
       transition={{ type: 'spring', stiffness: 250, damping: 18 }}
     >
-      <div
-        className="absolute inset-0 rounded-sm blur-xl transition-opacity duration-300 group-hover:opacity-60"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 80%, rgba(0,0,0,0.3) 0%, transparent 70%)',
-          transform: `translate(-6px, ${bottomPageHeight + 6}px) scale(0.92)`,
-          opacity: 0.35,
-        }}
-      />
-
-      <motion.div
-        className="relative w-full h-full"
-        style={{
-          transformStyle: 'preserve-3d',
-          transform: 'rotateY(5deg)',
-        }}
-        transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+      <svg
+        viewBox="0 0 1254 1254"
+        preserveAspectRatio="xMidYMid meet"
+        role={alt ? 'img' : undefined}
+        aria-label={alt || undefined}
+        aria-hidden={alt ? undefined : true}
+        className="h-full w-full overflow-visible drop-shadow-2xl"
       >
-        <div
-          className="absolute rounded-sm pointer-events-none"
-          style={{
-            left: '2px',
-            right: `${pageWidth + 2}px`,
-            bottom: -bottomPageHeight,
-            height: bottomPageHeight,
-            background: `linear-gradient(to bottom, ${pageColor1}, ${pageColor2})`,
-            borderBottom: `1px solid ${pageColor4}`,
-            boxShadow: `0 ${bottomPageHeight}px ${bottomPageHeight * 2}px ${pageShadow}`,
-          }}
+        {alt && <title>{alt}</title>}
+        <defs>
+          <clipPath id={frontClipId}>
+            <path d={frontFacePath} />
+          </clipPath>
+          <clipPath id={spineClipId}>
+            <path d={spineFacePath} />
+          </clipPath>
+          <linearGradient id={spineShadeId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#000" stopOpacity="0.48" />
+            <stop offset="0.28" stopColor="#000" stopOpacity="0.12" />
+            <stop offset="0.58" stopColor="#fff" stopOpacity="0.18" />
+            <stop offset="1" stopColor="#000" stopOpacity="0.32" />
+          </linearGradient>
+          <linearGradient id={frontShadeId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#000" stopOpacity="0.24" />
+            <stop offset="0.06" stopColor="#fff" stopOpacity="0.12" />
+            <stop offset="0.16" stopColor="#fff" stopOpacity="0" />
+            <stop offset="0.82" stopColor="#fff" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity="0.08" />
+          </linearGradient>
+        </defs>
+
+        <image
+          href={blankMockupSrc}
+          width="1254"
+          height="1254"
+          aria-hidden="true"
+          preserveAspectRatio="xMidYMid meet"
         />
-        <div
-          className="absolute rounded-sm pointer-events-none"
-          style={{
-            left: '3px',
-            right: `${pageWidth + 1}px`,
-            bottom: -(bottomPageHeight - 0.5),
-            height: bottomPageHeight - 0.5,
-            background: `linear-gradient(to bottom, ${pageColor2}, ${pageColor3})`,
-          }}
-        />
-        <div
-          className="absolute rounded-sm pointer-events-none overflow-hidden"
-          style={{
-            left: '2px',
-            right: `${pageWidth + 2}px`,
-            bottom: -(bottomPageHeight - 1),
-            height: bottomPageHeight - 1,
-            opacity: 0.3,
-          }}
-        >
-          <div
-            className="w-full h-full"
-            style={{
-              background:
-                'repeating-linear-gradient(to bottom, transparent 0px, transparent 1.5px, rgba(0,0,0,0.06) 1.5px, rgba(0,0,0,0.06) 2px)',
-            }}
+
+        <g clipPath={`url(#${spineClipId})`}>
+          <image
+            href={src}
+            x="220"
+            y="108"
+            width="1500"
+            height="1080"
+            aria-hidden="true"
+            preserveAspectRatio="none"
+            opacity="0.92"
+            style={{ mixBlendMode: 'multiply' }}
           />
-        </div>
-
-        <div
-          className="absolute inset-y-0 rounded-sm pointer-events-none"
-          style={{
-            left: -pageWidth,
-            width: pageWidth,
-          }}
-        >
-          <div
-            className="absolute inset-0 rounded-sm"
-            style={{
-              background: `linear-gradient(to right, ${pageColor1} 0%, ${pageColor2} 40%, ${pageColor3} 100%)`,
-              borderRadius: '1px 0 0 1px',
-              boxShadow:
-                '1px 0 2px rgba(0,0,0,0.06), inset 1px 0 1px rgba(255,255,255,0.3)',
-            }}
+          <path
+            d={spineFacePath}
+            fill={`url(#${spineShadeId})`}
           />
-          <div className="absolute inset-0 overflow-hidden rounded-sm" style={{ opacity: 0.25 }}>
-            <div
-              className="w-full h-full"
-              style={{
-                background:
-                  'repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0,0,0,0.05) 2px, rgba(0,0,0,0.05) 2.5px)',
-                maskImage:
-                  'linear-gradient(to bottom, transparent 8%, black 20%, black 80%, transparent 92%)',
-                WebkitMaskImage:
-                  'linear-gradient(to bottom, transparent 8%, black 20%, black 80%, transparent 92%)',
-              }}
-            />
-          </div>
-        </div>
+        </g>
 
-        <div
-          className="absolute rounded-sm pointer-events-none"
-          style={{
-            left: -pageWidth,
-            bottom: -bottomPageHeight,
-            width: pageWidth,
-            height: bottomPageHeight,
-            background: pageColor3,
-            borderRadius: '0 0 0 1px',
-            boxShadow: 'inset 0 0 2px rgba(0,0,0,0.05)',
-          }}
-        />
-
-        <div
-          className="relative w-full h-full overflow-hidden rounded-sm"
-          style={{
-            zIndex: 2,
-            boxShadow: `0 1px 3px rgba(0,0,0,0.1),
-                 -2px 2px 4px rgba(0,0,0,0.08),
-                 -8px 9px 22px rgba(0,0,0,0.16)`,
-          }}
+        <foreignObject
+          x="0"
+          y="0"
+          width="1254"
+          height="1254"
+          overflow="visible"
+          pointerEvents="none"
+          clipPath={`url(#${frontClipId})`}
         >
           <Image
             src={src}
-            alt={alt}
-            fill
-            className="object-cover"
+            alt=""
+            draggable={false}
+            width={674}
+            height={1065}
             priority={priority}
+            unoptimized={isRemoteImage}
             sizes={sizes || '(max-width: 768px) 100vw, 50vw'}
+            className="block h-[1065px] w-[674px] max-w-none object-fill"
+            style={{
+              transform: coverProjection,
+              transformOrigin: '0 0',
+            }}
           />
+        </foreignObject>
 
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                'linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 45%, transparent 60%, rgba(0,0,0,0.03) 100%)',
-            }}
-          />
+        <path d={frontFacePath} fill={`url(#${frontShadeId})`} />
+        <path
+          d={frontFacePath}
+          fill="none"
+          stroke="#fff"
+          strokeOpacity="0.18"
+          strokeWidth="3"
+        />
 
-          <div
-            className="absolute inset-y-0 w-[20%] left-0 pointer-events-none"
-            style={{
-              background:
-                'linear-gradient(to right, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.18) 35%, rgba(0,0,0,0.04) 70%, transparent 100%)',
-            }}
-          />
-
-          <div
-            className="absolute inset-y-0 w-[3px] left-0 pointer-events-none"
-            style={{
-              background: 'linear-gradient(to right, rgba(255,255,255,0.08) 0%, transparent 100%)',
-            }}
-          />
-
-          <div
-            className="absolute top-0 left-0 right-0 h-[1px] pointer-events-none"
-            style={{
-              background: 'linear-gradient(to right, rgba(255,255,255,0.15) 0%, transparent 80%)',
-            }}
-          />
-          <div
-            className="absolute top-0 left-0 bottom-0 w-[1px] pointer-events-none"
-            style={{
-              background: 'linear-gradient(to bottom, rgba(255,255,255,0.1) 0%, transparent 60%)',
-            }}
-          />
-        </div>
-      </motion.div>
+        <path
+          aria-hidden="true"
+          d="M334 126 L338 1188"
+          fill="none"
+          stroke="#111"
+          strokeOpacity="0.24"
+          strokeWidth="5"
+        />
+        <path
+          aria-hidden="true"
+          d="M341 126 L345 1187"
+          fill="none"
+          stroke="#fff"
+          strokeOpacity="0.20"
+          strokeWidth="2"
+        />
+      </svg>
     </motion.div>
   );
 }
