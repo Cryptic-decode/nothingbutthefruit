@@ -8,11 +8,16 @@ import ButtonLink from '../components/ui/ButtonLink';
 import Container from '../components/ui/Container';
 import {
   getAllBooks,
+  getAbsoluteBookImage,
   getBookBySlug,
 } from '../lib/books';
 import type { Book } from '../lib/books';
 import JsonLd from '../components/JsonLd';
-import { getPublishedEbooks } from '../lib/ebooks';
+import {
+  getPublishedEbooks,
+  getPublishedPhysicalBooks,
+  toStorefrontPhysicalBook,
+} from '../lib/catalog';
 import { entityIds, siteConfig } from '../lib/site';
 
 export const metadata: Metadata = {
@@ -65,21 +70,26 @@ interface BooksPageProps {
 export default async function BooksPage({ searchParams }: BooksPageProps) {
   const { format } = await searchParams;
   const activeFormat = format === 'ebooks' ? 'ebooks' : 'physical';
-  const books = getAllBooks();
-  const individualBooks = books.filter((book) => !book.isBundle);
-  const bundles = books.filter((book) => book.isBundle);
+  const staticBooks = getAllBooks();
+  const bundles = staticBooks.filter((book) => book.isBundle);
   const heroBooks = getBooksBySlug([
     'whats-your-fruit-language',
     'whats-your-fruit-language-married-couples',
     'through-the-orchard-soil-to-harvest',
   ]);
-  const ebookCatalog =
+  const publishedCatalog =
     activeFormat === 'ebooks'
       ? await getPublishedEbooks()
-      : { books: [], error: false };
+      : await getPublishedPhysicalBooks();
+  const managedPhysicalBooks =
+    activeFormat === 'physical'
+      ? publishedCatalog.books.map(toStorefrontPhysicalBook)
+      : [];
+  const physicalBooks = [...staticBooks, ...managedPhysicalBooks];
+  const individualBooks = physicalBooks.filter((book) => !book.isBundle);
   const structuredItems =
     activeFormat === 'ebooks'
-      ? ebookCatalog.books.map((book, index) => ({
+      ? publishedCatalog.books.map((book, index) => ({
           '@type': 'ListItem',
           position: index + 1,
           item: {
@@ -91,14 +101,14 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
             author: { '@id': entityIds.author },
           },
         }))
-      : books.map((book, index) => ({
+      : physicalBooks.map((book, index) => ({
           '@type': 'ListItem',
           position: index + 1,
           item: {
             '@type': 'Book',
             name: book.title,
             url: `${siteConfig.url}/books/${book.slug}`,
-            image: `${siteConfig.url}${book.coverImage}`,
+            image: getAbsoluteBookImage(book, siteConfig.url),
             author: { '@id': entityIds.author },
           },
         }));
@@ -144,8 +154,15 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
           </div>
 
           {activeFormat === 'physical' ? (
-            <BookStorefront books={individualBooks} />
-          ) : ebookCatalog.error ? (
+            <>
+              <BookStorefront books={individualBooks} />
+              {publishedCatalog.error && (
+                <p role="status" className="mt-6 text-sm text-gray-500">
+                  Some newly published titles are temporarily unavailable. The existing collection remains available.
+                </p>
+              )}
+            </>
+          ) : publishedCatalog.error ? (
             <div role="alert" className="rounded-3xl border border-red-200 bg-red-50 px-6 py-12 text-center">
               <h3 className="font-playfair text-3xl font-semibold text-gray-950">
                 We couldn&apos;t load the eBooks
@@ -157,13 +174,13 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
                 Browse physical books
               </ButtonLink>
             </div>
-          ) : ebookCatalog.books.length > 0 ? (
+          ) : publishedCatalog.books.length > 0 ? (
             <div>
               <p className="text-sm font-semibold text-gray-600" aria-live="polite">
-                {ebookCatalog.books.length} {ebookCatalog.books.length === 1 ? 'eBook' : 'eBooks'}
+                {publishedCatalog.books.length} {publishedCatalog.books.length === 1 ? 'eBook' : 'eBooks'}
               </p>
               <div className="mt-6 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                {ebookCatalog.books.map((book) => (
+                {publishedCatalog.books.map((book) => (
                   <EbookCard key={book.id} book={book} />
                 ))}
               </div>

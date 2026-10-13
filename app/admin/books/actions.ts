@@ -86,6 +86,9 @@ function revalidateBookRoutes(id?: string) {
   revalidatePath('/admin/books');
   if (id) revalidatePath(`/admin/books/${id}`);
   revalidatePath('/books');
+  revalidatePath('/books/[slug]', 'page');
+  revalidatePath('/books/bulk-order');
+  revalidatePath('/sitemap.xml');
 }
 
 export async function saveBook(formData: FormData): Promise<SaveBookResult> {

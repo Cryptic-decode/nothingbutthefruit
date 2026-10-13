@@ -3,20 +3,15 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef } from 'react';
-import type {
-  BookProductType,
-  BookPublicationStatus,
-} from '@/app/lib/supabase/database.types';
+import type { BookPublicationStatus } from '@/app/lib/supabase/database.types';
 
 interface BookSaveSuccessDialogProps {
-  productType: BookProductType;
   slug: string;
   status: BookPublicationStatus;
   title: string;
 }
 
 export default function BookSaveSuccessDialog({
-  productType,
   slug,
   status,
   title,
@@ -26,7 +21,7 @@ export default function BookSaveSuccessDialog({
   const pathname = usePathname();
   const titleId = useId();
   const descriptionId = useId();
-  const isPublishedEbook = status === 'published' && productType === 'ebook';
+  const isPublished = status === 'published';
 
   useEffect(() => {
     dialogRef.current?.showModal();
@@ -72,10 +67,10 @@ export default function BookSaveSuccessDialog({
             Continue editing
           </button>
           <Link
-            href={isPublishedEbook ? `/books/${slug}` : '/admin/books'}
+            href={isPublished ? `/books/${slug}` : '/admin/books'}
             className="inline-flex min-h-11 items-center justify-center rounded-full bg-deep-purple px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-purple-900"
           >
-            {isPublishedEbook ? 'View in bookstore' : 'Back to books'}
+            {isPublished ? 'View in bookstore' : 'Back to books'}
           </Link>
         </div>
       </div>

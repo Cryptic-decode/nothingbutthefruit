@@ -83,7 +83,7 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
             Books
           </h1>
           <p className="mt-3 max-w-2xl text-lg leading-8 text-gray-600">
-            Create and manage the books that will power the digital bookstore.
+            Create and manage physical books and eBooks for the customer bookstore.
           </p>
         </div>
         <Link

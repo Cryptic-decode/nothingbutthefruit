@@ -87,7 +87,6 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
 
       {query.created === '1' && (
         <BookSaveSuccessDialog
-          productType={book.product_type}
           slug={book.slug}
           status={book.status}
           title={book.title}

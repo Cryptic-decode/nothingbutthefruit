@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import {
   getAllBooks,
+  getAbsoluteBookImage,
   getBookBySlug,
   getBookDisplayImage,
   getBookDisplayVariant,
@@ -16,11 +17,31 @@ import RelatedBooks from '../../components/RelatedBooks';
 import Container from '../../components/ui/Container';
 import JsonLd from '../../components/JsonLd';
 import EbookDetail from '../../components/EbookDetail';
-import { getPublishedEbookBySlug } from '../../lib/ebooks';
+import {
+  getPublishedBookBySlug,
+  toStorefrontPhysicalBook,
+} from '../../lib/catalog';
+import type { PublishedBook } from '../../lib/catalog';
 import { entityIds, siteConfig } from '../../lib/site';
 
 interface BookPageProps {
   params: Promise<{ slug: string }>;
+}
+
+type ResolvedBook =
+  | { format: 'physical'; book: Book }
+  | { format: 'ebook'; book: PublishedBook };
+
+async function resolveBook(slug: string): Promise<ResolvedBook | null> {
+  const staticBook = getBookBySlug(slug);
+  if (staticBook) return { format: 'physical', book: staticBook };
+
+  const publishedBook = await getPublishedBookBySlug(slug);
+  if (!publishedBook) return null;
+
+  return publishedBook.productType === 'ebook'
+    ? { format: 'ebook', book: publishedBook }
+    : { format: 'physical', book: toStorefrontPhysicalBook(publishedBook) };
 }
 
 export async function generateStaticParams() {
@@ -29,10 +50,11 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: BookPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const book = getBookBySlug(slug);
-  if (!book) {
-    const ebook = await getPublishedEbookBySlug(slug);
-    if (!ebook) return {};
+  const resolved = await resolveBook(slug);
+  if (!resolved) return {};
+
+  if (resolved.format === 'ebook') {
+    const ebook = resolved.book;
 
     return {
       title: ebook.title,
@@ -49,6 +71,8 @@ export async function generateMetadata({ params }: BookPageProps): Promise<Metad
     };
   }
 
+  const book = resolved.book;
+
   return {
     title: book.title,
     description: book.description,
@@ -58,7 +82,7 @@ export async function generateMetadata({ params }: BookPageProps): Promise<Metad
       url: `https://nothingbutthefruit.com/books/${book.slug}`,
       images: [
         {
-          url: book.coverImage,
+          url: getAbsoluteBookImage(book, siteConfig.url),
           width: 1200,
           height: 630,
           alt: book.title,
@@ -73,13 +97,11 @@ export async function generateMetadata({ params }: BookPageProps): Promise<Metad
 
 export default async function BookDetailPage({ params }: BookPageProps) {
   const { slug } = await params;
-  const book = getBookBySlug(slug);
+  const resolved = await resolveBook(slug);
+  if (!resolved) notFound();
+  if (resolved.format === 'ebook') return <EbookDetail book={resolved.book} />;
 
-  if (!book) {
-    const ebook = await getPublishedEbookBySlug(slug);
-    if (!ebook) notFound();
-    return <EbookDetail book={ebook} />;
-  }
+  const book = resolved.book;
 
   const related = getRelatedBooks(slug);
   const bundleBooks: Book[] = book.bundleIncludes
@@ -99,7 +121,7 @@ export default async function BookDetailPage({ params }: BookPageProps) {
             description: book.description,
             author: { '@id': entityIds.author },
             publisher: { '@id': entityIds.organization },
-            image: `${siteConfig.url}${book.coverImage}`,
+            image: getAbsoluteBookImage(book, siteConfig.url),
             url: `${siteConfig.url}/books/${book.slug}`,
             offers: {
               '@type': 'Offer',
@@ -153,7 +175,7 @@ export default async function BookDetailPage({ params }: BookPageProps) {
               >
                 <BookMockup
                   src={getBookDisplayImage(book)}
-                  alt={book.title}
+                  alt={book.coverAlt ?? book.title}
                   variant={getBookDisplayVariant(book)}
                   priority
                   sizes="(max-width: 1024px) 80vw, 32vw"

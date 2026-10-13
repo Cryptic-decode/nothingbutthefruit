@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { PublishedEbook } from '../lib/ebooks';
+import type { PublishedEbook } from '../lib/catalog';
 import { entityIds, siteConfig } from '../lib/site';
 import BookMockup from './BookMockup';
 import JsonLd from './JsonLd';

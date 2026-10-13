@@ -1,18 +1,34 @@
 import { MetadataRoute } from 'next';
 import { getAllBooks } from './lib/books';
-import { getPublishedEbooks } from './lib/ebooks';
+import {
+  getPublishedEbooks,
+  getPublishedPhysicalBooks,
+} from './lib/catalog';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://nothingbutthefruit.com';
-  const physicalBooks = getAllBooks();
-  const { books: ebooks } = await getPublishedEbooks();
-  const physicalSlugs = new Set(physicalBooks.map((book) => book.slug));
+  const staticPhysicalBooks = getAllBooks();
+  const [{ books: managedPhysicalBooks }, { books: ebooks }] = await Promise.all([
+    getPublishedPhysicalBooks(),
+    getPublishedEbooks(),
+  ]);
+  const physicalSlugs = new Set(
+    [...staticPhysicalBooks, ...managedPhysicalBooks].map((book) => book.slug)
+  );
 
-  const bookUrls = physicalBooks.map((book) => ({
+  const bookUrls = staticPhysicalBooks.map((book) => ({
     url: `${baseUrl}/books/${book.slug}`,
     changeFrequency: 'monthly' as const,
     priority: 0.8,
   }));
+  const managedPhysicalUrls = managedPhysicalBooks
+    .filter((book) => !staticPhysicalBooks.some((item) => item.slug === book.slug))
+    .map((book) => ({
+      url: `${baseUrl}/books/${book.slug}`,
+      lastModified: book.publishedAt ?? undefined,
+      changeFrequency: 'monthly' as const,
+      priority: 0.8,
+    }));
   const ebookUrls = ebooks
     .filter((book) => !physicalSlugs.has(book.slug))
     .map((book) => ({
@@ -44,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     ...bookUrls,
+    ...managedPhysicalUrls,
     ...ebookUrls,
     {
       url: `${baseUrl}/contact`,

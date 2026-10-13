@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendBookOrderEmail } from '../../lib/emailService';
 import { getBookBySlug } from '../../lib/books';
+import { getPublishedPhysicalBookBySlug } from '../../lib/catalog';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 
 export const runtime = 'nodejs';
@@ -11,8 +12,8 @@ interface BookOrderRequestBody {
   phone: string;
   quantity: number;
   bookSlug: string;
-  bookTitle: string;
-  bookPrice: number;
+  bookTitle?: string;
+  bookPrice?: number;
   website?: string;
 }
 
@@ -53,8 +54,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate book slug
-    const bookExists = getBookBySlug(body.bookSlug);
-    if (!bookExists) {
+    const selectedBook =
+      getBookBySlug(body.bookSlug) ??
+      (await getPublishedPhysicalBookBySlug(body.bookSlug));
+    if (!selectedBook) {
       return NextResponse.json(
         { error: 'Invalid book selection' },
         { status: 400 }
@@ -94,8 +97,8 @@ export async function POST(request: NextRequest) {
       email: body.email.trim().toLowerCase(),
       phone: body.phone.trim().substring(0, 20),
       quantity,
-      bookTitle: body.bookTitle,
-      bookPrice: body.bookPrice,
+      bookTitle: selectedBook.title,
+      bookPrice: selectedBook.price,
     };
 
     // Send email

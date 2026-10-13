@@ -347,7 +347,7 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
             required
           />
           <p className="mt-3 text-sm leading-6 text-gray-600">
-            Drafts stay private. Published books will be available to the future customer catalog.
+            Drafts stay private. Published books appear in the customer bookstore.
           </p>
           <button
             type="submit"

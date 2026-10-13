@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendBulkBookOrderEmail } from '../../lib/emailService';
-import { getBookBySlug } from '../../lib/books';
+import { getAllBooks } from '../../lib/books';
+import { getPublishedPhysicalBooks } from '../../lib/catalog';
 import { getClientIp, isRateLimited } from '../../lib/rateLimit';
 
 export const runtime = 'nodejs';
@@ -58,9 +59,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate all book slugs
+    const staticBooks = new Map(getAllBooks().map((book) => [book.slug, book]));
+    const needsManagedCatalog = body.items.some(
+      (item) => !staticBooks.has(item.bookSlug)
+    );
+    const managedCatalog = needsManagedCatalog
+      ? await getPublishedPhysicalBooks()
+      : { books: [], error: false };
+
+    if (managedCatalog.error) {
+      throw new Error('Unable to validate the published physical book catalog.');
+    }
+
+    const managedBooks = new Map(
+      managedCatalog.books.map((book) => [book.slug, book])
+    );
+    const validatedItems: Array<{
+      bookTitle: string;
+      bookPrice: number;
+      quantity: number;
+    }> = [];
+
+    // Resolve every title and price from the server-side catalog.
     for (const item of body.items) {
-      if (!getBookBySlug(item.bookSlug)) {
+      const book = staticBooks.get(item.bookSlug) ?? managedBooks.get(item.bookSlug);
+      if (!book) {
         return NextResponse.json(
           { error: `Invalid book: ${item.bookTitle}` },
           { status: 400 }
@@ -73,6 +96,11 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
+      validatedItems.push({
+        bookTitle: book.title,
+        bookPrice: book.price,
+        quantity: qty,
+      });
     }
 
     // Email validation
@@ -98,11 +126,7 @@ export async function POST(request: NextRequest) {
       fullName: body.fullName.trim().substring(0, 100),
       email: body.email.trim().toLowerCase(),
       phone: body.phone.trim().substring(0, 20),
-      items: body.items.map((item) => ({
-        bookTitle: item.bookTitle,
-        bookPrice: item.bookPrice,
-        quantity: Math.min(parseInt(String(item.quantity), 10), 1000),
-      })),
+      items: validatedItems,
     };
 
     const result = await sendBulkBookOrderEmail(sanitizedData);

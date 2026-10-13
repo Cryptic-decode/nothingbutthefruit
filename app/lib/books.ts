@@ -10,9 +10,10 @@ export interface Book {
   description: string;
   highlights: string[];
   coverImage: string;
+  coverAlt?: string;
   mockupImage?: string;
   coverAspect: 'portrait' | 'landscape';
-  series: BookSeries;
+  series?: BookSeries;
   relatedSlugs: string[];
   isBundle: boolean;
   bundleIncludes?: string[];
@@ -35,8 +36,14 @@ const seriesLabels: Record<BookSeries, string> = {
   orchard: 'Through the Orchard',
 };
 
-export function getBookSeriesLabel(series: BookSeries): string {
-  return seriesLabels[series];
+export function getBookSeriesLabel(series?: BookSeries): string {
+  return series ? seriesLabels[series] : 'Physical book';
+}
+
+export function getAbsoluteBookImage(book: Book, baseUrl: string): string {
+  return /^https?:\/\//.test(book.coverImage)
+    ? book.coverImage
+    : `${baseUrl}${book.coverImage}`;
 }
 
 const books: Book[] = [
