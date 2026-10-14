@@ -89,7 +89,7 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/admin/books/categories"
-            className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-purple-700 px-6 py-3 font-bold text-purple-700 transition-colors hover:bg-purple-50"
+            className="inline-flex min-h-12 items-center justify-center px-2 py-3 text-sm font-bold text-gray-600 underline decoration-stone-300 underline-offset-4 transition-colors hover:text-purple-700 hover:decoration-purple-400"
           >
             Manage categories
           </Link>
