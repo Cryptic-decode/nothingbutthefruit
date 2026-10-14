@@ -3,16 +3,10 @@
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import BookMockup from './BookMockup';
+import type { PublishedEbook } from '../lib/catalog';
 
 interface EbookCardProps {
-  book: {
-    slug: string;
-    title: string;
-    description: string;
-    price: number;
-    coverUrl: string;
-    coverAlt: string;
-  };
+  book: PublishedEbook;
 }
 
 export default function EbookCard({ book }: EbookCardProps) {
@@ -44,7 +38,7 @@ export default function EbookCard({ book }: EbookCardProps) {
 
         <div className="flex flex-1 flex-col px-1 pb-1 pt-5">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-purple-700">
-            eBook
+            {book.category?.name ?? 'eBook'}
           </p>
           <h3 className="mt-2 font-playfair text-xl font-semibold leading-snug text-gray-950 transition-colors group-hover:text-purple-800">
             {book.title}

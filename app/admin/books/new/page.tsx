@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdmin } from '@/app/lib/supabase/auth';
 import BookForm from '../BookForm';
+import { getBookCategories } from '../category-data';
 
 export const metadata: Metadata = {
   title: 'Add a book',
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 
 export default async function NewBookPage() {
   await requireAdmin();
+  const categoryCatalog = await getBookCategories();
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 lg:px-10 lg:py-14">
@@ -25,7 +27,14 @@ export default async function NewBookPage() {
         </p>
       </div>
       <div className="mt-9">
-        <BookForm />
+        {categoryCatalog.error ? (
+          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-900">
+            <p className="font-bold">We couldn&apos;t load the book categories.</p>
+            <p className="mt-1 text-sm">Refresh the page before creating this book.</p>
+          </div>
+        ) : (
+          <BookForm categories={categoryCatalog.categories} />
+        )}
       </div>
     </div>
   );

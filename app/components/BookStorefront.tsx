@@ -2,60 +2,42 @@
 
 import { useMemo, useState } from 'react';
 import BookCard from './BookCard';
-import type { Book, BookSeries } from '../lib/books';
-
-type Collection = 'all' | BookSeries;
+import BookCategoryTabs from './BookCategoryTabs';
+import { getBookCategory, type Book } from '../lib/books';
 
 interface BookStorefrontProps {
   books: Book[];
 }
 
-const collections: Array<{ id: Collection; label: string }> = [
-  { id: 'all', label: 'All books' },
-  { id: 'wyfl', label: 'Fruit Language' },
-  { id: 'singles', label: 'Singles' },
-  { id: 'marriage', label: 'Marriage' },
-  { id: 'orchard', label: 'Through the Orchard' },
-];
-
 export default function BookStorefront({ books }: BookStorefrontProps) {
-  const [activeCollection, setActiveCollection] = useState<Collection>('all');
+  const [activeCategory, setActiveCategory] = useState('all');
+
+  const categories = useMemo(() => {
+    const uniqueCategories = new Map<string, string>();
+    books.forEach((book) => {
+      const category = getBookCategory(book);
+      if (category && !uniqueCategories.has(category.slug)) {
+        uniqueCategories.set(category.slug, category.name);
+      }
+    });
+    return [...uniqueCategories].map(([slug, name]) => ({ slug, name }));
+  }, [books]);
 
   const visibleBooks = useMemo(
     () =>
-      activeCollection === 'all'
+      activeCategory === 'all'
         ? books
-        : books.filter((book) => book.series === activeCollection),
-    [activeCollection, books]
+        : books.filter((book) => getBookCategory(book)?.slug === activeCategory),
+    [activeCategory, books]
   );
 
   return (
     <div>
-      <div
-        role="group"
-        aria-label="Book collections"
-        className="flex gap-2 overflow-x-auto border-b border-stone-200 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {collections.map((collection) => {
-          const isActive = collection.id === activeCollection;
-
-          return (
-            <button
-              key={collection.id}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => setActiveCollection(collection.id)}
-              className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-bold transition-colors ${
-                isActive
-                  ? 'bg-purple-800 text-white'
-                  : 'bg-stone-100 text-gray-700 hover:bg-purple-50 hover:text-purple-800'
-              }`}
-            >
-              {collection.label}
-            </button>
-          );
-        })}
-      </div>
+      <BookCategoryTabs
+        activeCategory={activeCategory}
+        categories={categories}
+        onChange={setActiveCategory}
+      />
 
       <div className="mt-8 flex items-baseline justify-between gap-4">
         <p className="text-sm font-semibold text-gray-600" aria-live="polite">

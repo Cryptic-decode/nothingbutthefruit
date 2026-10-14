@@ -1,6 +1,11 @@
 export type BookDisplayVariant = 'rendered' | 'constructed' | 'landscape';
 export type BookSeries = 'wyfl' | 'singles' | 'orchard' | 'marriage';
 
+export interface BookCategory {
+  slug: string;
+  name: string;
+}
+
 export interface Book {
   slug: string;
   title: string;
@@ -14,6 +19,7 @@ export interface Book {
   mockupImage?: string;
   coverAspect: 'portrait' | 'landscape';
   series?: BookSeries;
+  category?: BookCategory;
   relatedSlugs: string[];
   isBundle: boolean;
   bundleIncludes?: string[];
@@ -30,14 +36,21 @@ export function getBookDisplayVariant(book: Book): BookDisplayVariant {
 }
 
 const seriesLabels: Record<BookSeries, string> = {
-  wyfl: "What's Your Fruit Language?",
-  singles: 'Singles Edition',
-  marriage: 'Married Couples Edition',
+  wyfl: 'Fruit Language',
+  singles: 'Singles',
+  marriage: 'Marriage',
   orchard: 'Through the Orchard',
 };
 
-export function getBookSeriesLabel(series?: BookSeries): string {
-  return series ? seriesLabels[series] : 'Physical book';
+export function getBookCategory(book: Book): BookCategory | null {
+  if (book.category) return book.category;
+  return book.series
+    ? { slug: book.series, name: seriesLabels[book.series] }
+    : null;
+}
+
+export function getBookCategoryLabel(book: Book): string {
+  return getBookCategory(book)?.name ?? 'Physical book';
 }
 
 export function getAbsoluteBookImage(book: Book, baseUrl: string): string {

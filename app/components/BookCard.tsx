@@ -6,7 +6,7 @@ import type { Book } from '../lib/books';
 import {
   getBookDisplayImage,
   getBookDisplayVariant,
-  getBookSeriesLabel,
+  getBookCategoryLabel,
 } from '../lib/books';
 import BookMockup from './BookMockup';
 
@@ -46,7 +46,7 @@ export default function BookCard({ book }: BookCardProps) {
 
         <div className="flex flex-1 flex-col px-1 pb-1 pt-5">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-purple-700">
-            {book.isBundle ? 'Featured bundle' : getBookSeriesLabel(book.series)}
+            {book.isBundle ? 'Featured bundle' : getBookCategoryLabel(book)}
           </p>
           <h3 className="mt-2 font-playfair text-xl font-semibold leading-snug text-gray-950 transition-colors group-hover:text-purple-800">
             {book.title}

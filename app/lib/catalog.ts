@@ -14,6 +14,13 @@ export interface PublishedBook {
   coverUrl: string;
   coverAlt: string;
   publishedAt: string | null;
+  category: PublishedBookCategory | null;
+}
+
+export interface PublishedBookCategory {
+  id: string;
+  name: string;
+  slug: string;
 }
 
 export type PublishedEbook = PublishedBook;
@@ -24,7 +31,7 @@ export interface PublishedCatalogResult {
 }
 
 const catalogColumns =
-  'id, product_type, slug, title, description, price_cents, cover_path, cover_alt, published_at';
+  'id, product_type, slug, title, description, price_cents, cover_path, cover_alt, published_at, category_id';
 const catalogTimeoutMs = 8000;
 
 function createPublicClient() {
@@ -50,7 +57,9 @@ function toPublishedBook(
     cover_path: string | null;
     cover_alt: string;
     published_at: string | null;
-  }
+    category_id: string | null;
+  },
+  categories: Map<string, PublishedBookCategory>
 ): PublishedBook | null {
   if (book.price_cents === null || !book.cover_path) return null;
 
@@ -66,7 +75,25 @@ function toPublishedBook(
     coverUrl: data.publicUrl,
     coverAlt: book.cover_alt || `Cover of ${book.title}`,
     publishedAt: book.published_at,
+    category: book.category_id ? categories.get(book.category_id) ?? null : null,
   };
+}
+
+async function getCategoryMap(
+  supabase: ReturnType<typeof createPublicClient>,
+  categoryIds: Array<string | null>
+): Promise<Map<string, PublishedBookCategory>> {
+  const ids = [...new Set(categoryIds.filter((id): id is string => Boolean(id)))];
+  if (ids.length === 0) return new Map();
+
+  const { data, error } = await supabase
+    .from('book_categories')
+    .select('id, name, slug')
+    .in('id', ids)
+    .abortSignal(AbortSignal.timeout(catalogTimeoutMs));
+
+  if (error) return new Map();
+  return new Map((data ?? []).map((category) => [category.id, category]));
 }
 
 async function getPublishedBooksByType(
@@ -84,9 +111,14 @@ async function getPublishedBooksByType(
 
     if (error) return { books: [], error: true };
 
+    const categories = await getCategoryMap(
+      supabase,
+      (data ?? []).map((book) => book.category_id)
+    );
+
     return {
       books: (data ?? [])
-        .map((book) => toPublishedBook(supabase, book))
+        .map((book) => toPublishedBook(supabase, book, categories))
         .filter((book): book is PublishedBook => book !== null),
       error: false,
     };
@@ -113,7 +145,10 @@ async function getPublishedBookBySlugAndType(
     .maybeSingle();
 
   if (error) throw new Error('Unable to load the published book catalog.');
-  return data ? toPublishedBook(supabase, data) : null;
+  if (!data) return null;
+
+  const categories = await getCategoryMap(supabase, [data.category_id]);
+  return toPublishedBook(supabase, data, categories);
 }
 
 export const getPublishedEbooks = cache(() => getPublishedBooksByType('ebook'));
@@ -142,5 +177,8 @@ export function toStorefrontPhysicalBook(book: PublishedBook): Book {
     coverAspect: 'portrait',
     relatedSlugs: [],
     isBundle: false,
+    category: book.category
+      ? { slug: book.category.slug, name: book.category.name }
+      : undefined,
   };
 }

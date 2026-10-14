@@ -60,7 +60,7 @@ export default function EbookDetail({ book }: EbookDetailProps) {
 
             <div className="lg:col-span-7 xl:col-span-5 xl:pt-4">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-purple-700">
-                Digital edition
+                {book.category?.name ?? 'Digital edition'}
               </p>
               <h1 className="mt-4 font-playfair text-4xl font-semibold leading-[1.08] tracking-tight text-gray-950 sm:text-5xl">
                 {book.title}

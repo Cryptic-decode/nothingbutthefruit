@@ -27,6 +27,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      book_categories: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       books: {
         Row: {
           id: string;
@@ -39,6 +63,7 @@ export type Database = {
           cover_path: string | null;
           cover_alt: string;
           ebook_path: string | null;
+          category_id: string | null;
           created_by: string;
           created_at: string;
           updated_at: string;
@@ -55,6 +80,7 @@ export type Database = {
           cover_path?: string | null;
           cover_alt?: string;
           ebook_path?: string | null;
+          category_id?: string | null;
           created_by?: string;
           created_at?: string;
           updated_at?: string;
@@ -71,6 +97,7 @@ export type Database = {
           cover_path?: string | null;
           cover_alt?: string;
           ebook_path?: string | null;
+          category_id?: string | null;
           created_by?: string;
           created_at?: string;
           updated_at?: string;

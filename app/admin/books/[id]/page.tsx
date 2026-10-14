@@ -7,6 +7,7 @@ import ConfirmActionButton from '../../components/ConfirmActionButton';
 import BookForm from '../BookForm';
 import BookSaveSuccessDialog from '../BookSaveSuccessDialog';
 import { archiveBook, deleteBook, restoreBook } from '../actions';
+import { getBookCategories } from '../category-data';
 
 export const metadata: Metadata = {
   title: 'Edit book',
@@ -27,7 +28,10 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
   const { id } = await params;
   const query = await searchParams;
   const supabase = await createClient();
-  const { data: book, error } = await supabase.from('books').select('*').eq('id', id).single();
+  const [{ data: book, error }, categoryCatalog] = await Promise.all([
+    supabase.from('books').select('*').eq('id', id).single(),
+    getBookCategories(),
+  ]);
 
   if (error || !book) notFound();
 
@@ -53,14 +57,15 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
         </div>
         <div className="flex flex-wrap gap-3 sm:justify-end sm:pt-8">
           {book.status === 'archived' ? (
-            <form action={restoreAction}>
-              <button
-                type="submit"
-                className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-purple-700 px-5 py-2.5 text-sm font-bold text-purple-700 hover:bg-purple-50"
-              >
-                Restore as draft
-              </button>
-            </form>
+            <ConfirmActionButton
+              action={restoreAction}
+              title="Restore this book as a draft?"
+              description="It will return to the active catalog as a private draft. You can continue editing it before publishing it again."
+              triggerLabel="Restore as draft"
+              confirmLabel="Yes, restore it"
+              pendingLabel="Restoring…"
+              triggerClassName="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-purple-700 px-5 py-2.5 text-sm font-bold text-purple-700 transition-colors hover:bg-purple-50 hover:text-purple-900"
+            />
           ) : (
             <ConfirmActionButton
               action={archiveAction}
@@ -110,7 +115,18 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
       )}
 
       <div className="mt-9">
-        <BookForm book={book} coverPreviewUrl={coverPreviewUrl} />
+        {categoryCatalog.error ? (
+          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-900">
+            <p className="font-bold">We couldn&apos;t load the book categories.</p>
+            <p className="mt-1 text-sm">Refresh the page before editing this book.</p>
+          </div>
+        ) : (
+          <BookForm
+            book={book}
+            categories={categoryCatalog.categories}
+            coverPreviewUrl={coverPreviewUrl}
+          />
+        )}
       </div>
     </div>
   );

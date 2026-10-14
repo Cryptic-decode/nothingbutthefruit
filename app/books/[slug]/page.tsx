@@ -7,7 +7,7 @@ import {
   getBookBySlug,
   getBookDisplayImage,
   getBookDisplayVariant,
-  getBookSeriesLabel,
+  getBookCategoryLabel,
   getRelatedBooks,
 } from '../../lib/books';
 import type { Book } from '../../lib/books';
@@ -186,7 +186,7 @@ export default async function BookDetailPage({ params }: BookPageProps) {
 
             <div className="lg:col-span-7 xl:col-span-4 xl:pt-4">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-purple-700">
-                {book.isBundle ? 'Featured bundle' : getBookSeriesLabel(book.series)}
+                {book.isBundle ? 'Featured bundle' : getBookCategoryLabel(book)}
               </p>
               <h1 className="mt-4 font-playfair text-4xl font-semibold leading-[1.08] tracking-tight text-gray-950 sm:text-5xl">
                 {book.title}

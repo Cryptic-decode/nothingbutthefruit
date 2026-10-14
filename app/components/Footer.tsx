@@ -59,6 +59,11 @@ export default function Footer() {
                   Bass Global Ministries
                 </a>
               </li>
+              <li>
+                <Link href="/admin" className="text-gray-300 hover:text-brand-gold transition-colors duration-200">
+                  Admin Dashboard
+                </Link>
+              </li>
             </ul>
           </div>
 

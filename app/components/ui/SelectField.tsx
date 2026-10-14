@@ -25,7 +25,7 @@ interface SelectFieldProps {
   compact?: boolean;
 }
 
-const selectStyles: StylesConfig<SelectOption, false> = {
+export const selectStyles: StylesConfig<SelectOption, false> = {
   control: (base, state) => ({
     ...base,
     minHeight: 'var(--select-height)',

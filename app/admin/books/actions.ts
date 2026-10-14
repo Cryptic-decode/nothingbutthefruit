@@ -54,6 +54,66 @@ function slugify(value: string): string {
   );
 }
 
+async function resolveCategoryId(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  categoryId: string,
+  newCategoryName: string
+): Promise<{ categoryId: string | null; error?: string }> {
+  if (newCategoryName) {
+    if (newCategoryName.length > 80) {
+      return { categoryId: null, error: 'Enter a category name of 80 characters or fewer.' };
+    }
+
+    const categorySlug = slugify(newCategoryName);
+    if (categorySlug === 'book' && !/[a-z0-9]/i.test(newCategoryName)) {
+      return { categoryId: null, error: 'Enter a category name using letters or numbers.' };
+    }
+
+    const { data: existing } = await supabase
+      .from('book_categories')
+      .select('id')
+      .eq('slug', categorySlug)
+      .maybeSingle();
+
+    if (existing) return { categoryId: existing.id };
+
+    const { data: created, error } = await supabase
+      .from('book_categories')
+      .insert({ name: newCategoryName, slug: categorySlug })
+      .select('id')
+      .single();
+
+    if (!error && created) return { categoryId: created.id };
+
+    if (error?.code === '23505') {
+      const { data: concurrentCategory } = await supabase
+        .from('book_categories')
+        .select('id')
+        .eq('slug', categorySlug)
+        .maybeSingle();
+
+      if (concurrentCategory) return { categoryId: concurrentCategory.id };
+    }
+
+    return { categoryId: null, error: 'We could not create that category. Please try again.' };
+  }
+
+  if (!categoryId) return { categoryId: null };
+  if (!uuidPattern.test(categoryId)) {
+    return { categoryId: null, error: 'Select a valid book category.' };
+  }
+
+  const { data: category, error } = await supabase
+    .from('book_categories')
+    .select('id')
+    .eq('id', categoryId)
+    .maybeSingle();
+
+  return error || !category
+    ? { categoryId: null, error: 'Select a valid book category.' }
+    : { categoryId: category.id };
+}
+
 async function createAvailableSlug(
   supabase: Awaited<ReturnType<typeof createClient>>,
   title: string,
@@ -103,6 +163,8 @@ export async function saveBook(formData: FormData): Promise<SaveBookResult> {
   const priceCents = parsePriceInCents(readText(formData, 'price'));
   const productType = readText(formData, 'product_type') as BookProductType;
   const status = readText(formData, 'status') as BookPublicationStatus;
+  const requestedCategoryId = readText(formData, 'category_id');
+  const newCategoryName = readText(formData, 'new_category_name').replace(/\s+/g, ' ');
 
   if (id && !uuidPattern.test(id)) {
     return { status: 'error', message: 'This book record is invalid.' };
@@ -133,6 +195,7 @@ export async function saveBook(formData: FormData): Promise<SaveBookResult> {
   if (status === 'published') {
     const missing = [
       !description && 'description',
+      !requestedCategoryId && !newCategoryName && 'category',
       (!priceCents || priceCents <= 0) && 'price',
       !coverPath && 'cover image',
       productType === 'ebook' && !ebookPath && 'eBook file',
@@ -144,6 +207,15 @@ export async function saveBook(formData: FormData): Promise<SaveBookResult> {
         message: `Add the ${missing.join(', ')} before publishing.`,
       };
     }
+  }
+
+  const resolvedCategory = await resolveCategoryId(
+    supabase,
+    requestedCategoryId,
+    newCategoryName
+  );
+  if (resolvedCategory.error) {
+    return { status: 'error', message: resolvedCategory.error };
   }
 
   let existingPublishedAt: string | null = null;
@@ -178,6 +250,7 @@ export async function saveBook(formData: FormData): Promise<SaveBookResult> {
     cover_path: coverPath,
     cover_alt: coverAlt,
     ebook_path: ebookPath,
+    category_id: resolvedCategory.categoryId,
     published_at:
       status === 'published' ? existingPublishedAt ?? new Date().toISOString() : null,
   };

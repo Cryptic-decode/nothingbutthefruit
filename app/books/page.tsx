@@ -3,7 +3,7 @@ import BookstoreHero from '../components/BookstoreHero';
 import BookFormatTabs from '../components/BookFormatTabs';
 import BookStorefront from '../components/BookStorefront';
 import BundleBanner from '../components/BundleBanner';
-import EbookCard from '../components/EbookCard';
+import EbookStorefront from '../components/EbookStorefront';
 import ButtonLink from '../components/ui/ButtonLink';
 import Container from '../components/ui/Container';
 import {
@@ -175,16 +175,7 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
               </ButtonLink>
             </div>
           ) : publishedCatalog.books.length > 0 ? (
-            <div>
-              <p className="text-sm font-semibold text-gray-600" aria-live="polite">
-                {publishedCatalog.books.length} {publishedCatalog.books.length === 1 ? 'eBook' : 'eBooks'}
-              </p>
-              <div className="mt-6 grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                {publishedCatalog.books.map((book) => (
-                  <EbookCard key={book.id} book={book} />
-                ))}
-              </div>
-            </div>
+            <EbookStorefront books={publishedCatalog.books} />
           ) : (
             <div className="rounded-3xl border border-dashed border-stone-300 bg-[#faf7f2] px-6 py-14 text-center">
               <h3 className="font-playfair text-3xl font-semibold text-gray-950">eBooks are coming soon</h3>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useId, useRef, useState } from 'react';
 import SelectField, { type SelectValue } from '@/app/components/ui/SelectField';
 import { createClient } from '@/app/lib/supabase/client';
 import type {
@@ -10,6 +10,7 @@ import type {
   BookPublicationStatus,
   Database,
 } from '@/app/lib/supabase/database.types';
+import BookCategoryField, { type BookCategoryOption } from './BookCategoryField';
 import BookFileField from './BookFileField';
 import { saveBook } from './actions';
 
@@ -17,6 +18,7 @@ type BookRow = Database['public']['Tables']['books']['Row'];
 
 interface BookFormProps {
   book?: BookRow;
+  categories: BookCategoryOption[];
   coverPreviewUrl?: string | null;
 }
 
@@ -54,8 +56,54 @@ function fileNameFromPath(path: string | null): string | null {
   return path?.split('/').pop() ?? null;
 }
 
-export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
+interface StatusConfirmation {
+  confirmLabel: string;
+  description: string;
+  title: string;
+}
+
+function getStatusConfirmation(
+  currentStatus: BookPublicationStatus | undefined,
+  nextStatus: Exclude<BookPublicationStatus, 'archived'>
+): StatusConfirmation | null {
+  if (nextStatus === 'published' && currentStatus !== 'published') {
+    return {
+      title: 'Publish this book?',
+      description:
+        'It will become visible in the customer bookstore as soon as the save is complete.',
+      confirmLabel: 'Yes, publish it',
+    };
+  }
+
+  if (currentStatus === 'archived') {
+    return {
+      title: 'Restore this book as a draft?',
+      description:
+        'Saving will return it to the active catalog as a private draft. It will not appear in the customer bookstore until you publish it again.',
+      confirmLabel: 'Yes, restore and save',
+    };
+  }
+
+  if (currentStatus === 'published' && nextStatus === 'draft') {
+    return {
+      title: 'Move this book back to draft?',
+      description:
+        'It will be removed from the customer bookstore and remain available privately in the dashboard.',
+      confirmLabel: 'Yes, move to draft',
+    };
+  }
+
+  return null;
+}
+
+export default function BookForm({ book, categories, coverPreviewUrl }: BookFormProps) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
+  const statusDialogRef = useRef<HTMLDialogElement>(null);
+  const statusConfirmedRef = useRef(false);
+  const statusDialogTitleId = useId();
+  const statusDialogDescriptionId = useId();
   const [title, setTitle] = useState(book?.title ?? '');
   const [productType, setProductType] = useState<BookProductType>(
     book?.product_type ?? 'ebook'
@@ -63,9 +111,12 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
   const [status, setStatus] = useState<Exclude<BookPublicationStatus, 'archived'>>(
     book?.status === 'published' ? 'published' : 'draft'
   );
+  const [categoryId, setCategoryId] = useState<string | null>(book?.category_id ?? null);
+  const [newCategoryName, setNewCategoryName] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const storeSlug = book?.slug ?? slugify(title);
+  const statusConfirmation = getStatusConfirmation(book?.status, status);
 
   async function uploadFile(
     bucket: 'book-covers' | 'ebooks',
@@ -92,6 +143,13 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (statusConfirmation && !statusConfirmedRef.current) {
+      statusDialogRef.current?.showModal();
+      return;
+    }
+
+    statusConfirmedRef.current = false;
     setMessage('');
     setIsSubmitting(true);
 
@@ -130,6 +188,8 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
 
       formData.set('product_type', productType);
       formData.set('status', status);
+      formData.set('category_id', newCategoryName ? '' : categoryId ?? '');
+      formData.set('new_category_name', newCategoryName ?? '');
       if (productType === 'physical') formData.set('ebook_path', '');
 
       // Files are uploaded directly to Supabase. Send only their storage paths
@@ -185,8 +245,18 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
     if (value === 'draft' || value === 'published') setStatus(value);
   }
 
+  function handleCategoryChange(value: string | null) {
+    setCategoryId(value);
+    setNewCategoryName(null);
+  }
+
+  function handleCategoryCreate(name: string) {
+    setCategoryId(null);
+    setNewCategoryName(name);
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <form ref={formRef} onSubmit={handleSubmit} className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-6 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8">
         {message && (
           <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
@@ -274,6 +344,14 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
           </div>
         </div>
 
+        <BookCategoryField
+          categories={categories}
+          value={categoryId}
+          newCategoryName={newCategoryName}
+          onChange={handleCategoryChange}
+          onCreate={handleCategoryCreate}
+        />
+
         <div>
           <label htmlFor="description" className="mb-2 block text-sm font-bold text-gray-900">
             Description
@@ -291,7 +369,9 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
         <div className="border-t border-stone-200 pt-6">
           <h2 className="font-playfair text-2xl font-semibold text-gray-950">Book files</h2>
           <p className="mt-2 text-sm leading-6 text-gray-600">
-            Drafts can be saved without files. Files are required before publishing.
+            {productType === 'ebook'
+              ? 'Drafts can be saved without files. A cover and downloadable file are required before publishing.'
+              : 'Drafts can be saved without a cover. PDF and EPUB uploads are only available when the format is eBook.'}
           </p>
         </div>
 
@@ -350,6 +430,7 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
             Drafts stay private. Published books appear in the customer bookstore.
           </p>
           <button
+            ref={submitButtonRef}
             type="submit"
             disabled={isSubmitting}
             className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-black shadow-md transition-[background-color,box-shadow,transform] hover:-translate-y-0.5 hover:bg-amber-500 hover:shadow-lg active:translate-y-0 disabled:cursor-wait disabled:opacity-70 disabled:transform-none"
@@ -368,11 +449,57 @@ export default function BookForm({ book, coverPreviewUrl }: BookFormProps) {
           <p className="font-bold text-purple-950">Before publishing</p>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-purple-900">
             <li>Complete the description and price.</li>
+            <li>Select a category.</li>
             <li>Add a cover image.</li>
             {productType === 'ebook' && <li>Add the downloadable eBook file.</li>}
           </ul>
         </div>
       </aside>
+
+      {statusConfirmation && (
+        <dialog
+          ref={statusDialogRef}
+          aria-labelledby={statusDialogTitleId}
+          aria-describedby={statusDialogDescriptionId}
+          onClose={() => submitButtonRef.current?.focus()}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) statusDialogRef.current?.close();
+          }}
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-stone-200 bg-white p-0 text-gray-950 shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-sm"
+        >
+          <div className="p-6 sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-purple-700">
+              Please confirm
+            </p>
+            <h2 id={statusDialogTitleId} className="mt-3 font-playfair text-3xl font-semibold">
+              {statusConfirmation.title}
+            </h2>
+            <p id={statusDialogDescriptionId} className="mt-3 leading-7 text-gray-600">
+              {statusConfirmation.description}
+            </p>
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => statusDialogRef.current?.close()}
+                className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-800 transition-colors hover:border-gray-500"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  statusConfirmedRef.current = true;
+                  statusDialogRef.current?.close();
+                  formRef.current?.requestSubmit();
+                }}
+                className="inline-flex min-h-11 items-center justify-center rounded-full bg-deep-purple px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-purple-900"
+              >
+                {statusConfirmation.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
     </form>
   );
 }

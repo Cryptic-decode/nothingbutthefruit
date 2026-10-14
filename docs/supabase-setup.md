@@ -31,6 +31,15 @@ After the catalog migration, also run
 the private lead table used by the free-resource form. Visitors can submit a
 request, but only an administrator can read the saved names and email addresses.
 
+Then run these catalog updates in order:
+
+1. `supabase/migrations/202610090001_allow_admin_book_deletion.sql`
+2. `supabase/migrations/202610140001_create_book_categories.sql`
+
+The category migration adds the reusable categories used by the dashboard and
+customer bookstore. It seeds the existing categories and allows administrators
+to add new ones from the book form.
+
 ## 3. Add Pastor Dee as the administrator
 
 1. In Supabase Authentication, create Pastor Dee's user account.
@@ -62,7 +71,7 @@ Supabase's default email service is intended only for testing and sends messages
 
 - Visitors can read published books only.
 - Authenticated administrators can manage all book records.
-- Hard deletion is intentionally unavailable; books will be archived.
+- Administrators can archive books or permanently delete them after confirmation.
 - Covers are public storefront assets.
 - eBook files remain private.
 - Secure customer downloads will be added with payment verification in the payment milestone.
