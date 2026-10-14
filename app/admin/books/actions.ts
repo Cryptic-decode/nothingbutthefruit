@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/app/lib/supabase/auth';
 import { createClient } from '@/app/lib/supabase/server';
-import { getAllBooks } from '@/app/lib/books';
+import { getAllBooks, getBuiltInBookCategorySlugs } from '@/app/lib/books';
 import type {
   BookProductType,
   BookPublicationStatus,
@@ -149,6 +149,51 @@ function revalidateBookRoutes(id?: string) {
   revalidatePath('/books/[slug]', 'page');
   revalidatePath('/books/bulk-order');
   revalidatePath('/sitemap.xml');
+}
+
+export async function deleteBookCategory(id: string): Promise<void> {
+  await requireAdmin();
+  if (!uuidPattern.test(id)) redirect('/admin/books/categories?error=invalid');
+
+  const supabase = await createClient();
+  const { data: category, error: categoryError } = await supabase
+    .from('book_categories')
+    .select('id, slug')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (categoryError || !category) {
+    redirect('/admin/books/categories?error=not-found');
+  }
+
+  if (getBuiltInBookCategorySlugs().includes(category.slug)) {
+    redirect('/admin/books/categories?error=protected');
+  }
+
+  const { count, error: usageError } = await supabase
+    .from('books')
+    .select('id', { count: 'exact', head: true })
+    .eq('category_id', category.id);
+
+  if (usageError) redirect('/admin/books/categories?error=delete');
+  if ((count ?? 0) > 0) redirect('/admin/books/categories?error=in-use');
+
+  const { error: deleteError } = await supabase
+    .from('book_categories')
+    .delete()
+    .eq('id', category.id);
+
+  if (deleteError) {
+    const reason = deleteError.code === '23503' ? 'in-use' : 'delete';
+    redirect(`/admin/books/categories?error=${reason}`);
+  }
+
+  revalidatePath('/admin/books/categories');
+  revalidatePath('/admin/books/new');
+  revalidatePath('/admin/books/[id]', 'page');
+  revalidatePath('/books');
+  revalidatePath('/books/[slug]', 'page');
+  redirect('/admin/books/categories?deleted=1');
 }
 
 export async function saveBook(formData: FormData): Promise<SaveBookResult> {

@@ -86,12 +86,20 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
             Create and manage physical books and eBooks for the customer bookstore.
           </p>
         </div>
-        <Link
-          href="/admin/books/new"
-          className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-black shadow-md transition-[background-color,box-shadow,transform] hover:-translate-y-0.5 hover:bg-amber-500 hover:shadow-lg"
-        >
-          Add a book
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/admin/books/categories"
+            className="inline-flex min-h-12 items-center justify-center rounded-full border-2 border-purple-700 px-6 py-3 font-bold text-purple-700 transition-colors hover:bg-purple-50"
+          >
+            Manage categories
+          </Link>
+          <Link
+            href="/admin/books/new"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-black shadow-md transition-[background-color,box-shadow,transform] hover:-translate-y-0.5 hover:bg-amber-500 hover:shadow-lg"
+          >
+            Add a book
+          </Link>
+        </div>
       </div>
 
       {archived === '1' && (

@@ -280,6 +280,10 @@ export function getAllBooks(): Book[] {
   return books;
 }
 
+export function getBuiltInBookCategorySlugs(): string[] {
+  return [...new Set(books.flatMap((book) => (book.series ? [book.series] : [])))];
+}
+
 export function getBookBySlug(slug: string): Book | undefined {
   return books.find((b) => b.slug === slug);
 }
