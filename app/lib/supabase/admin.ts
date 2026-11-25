@@ -17,10 +17,17 @@ function getRequiredEnvironmentVariable(name: string): string {
 
 export function createAdminClient() {
   if (adminClient) return adminClient;
+  const secretKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+  if (!secretKey) {
+    throw new Error('Missing required environment variable: SUPABASE_SECRET_KEY');
+  }
 
   adminClient = createClient<Database>(
     getRequiredEnvironmentVariable('NEXT_PUBLIC_SUPABASE_URL'),
-    getRequiredEnvironmentVariable('SUPABASE_SERVICE_ROLE_KEY'),
+    secretKey,
     {
       auth: {
         autoRefreshToken: false,

@@ -11,6 +11,15 @@ function getStripeSecretKey(): string {
     throw new Error('Missing required environment variable: STRIPE_SECRET_KEY');
   }
 
+  if (
+    secretKey.startsWith('sk_live_') &&
+    process.env.STRIPE_LIVE_MODE_ENABLED !== 'true'
+  ) {
+    throw new Error(
+      'Live Stripe payments are disabled. Use a test key until live mode is explicitly approved.'
+    );
+  }
+
   return secretKey;
 }
 

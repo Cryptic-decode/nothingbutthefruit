@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/app/lib/supabase/auth';
 import { createClient } from '@/app/lib/supabase/server';
 import { getAllBooks, getBuiltInBookCategorySlugs } from '@/app/lib/books';
+import { prepareEbookCommerce } from '@/app/lib/commerce/stripe-catalog';
 import type {
   BookProductType,
   BookPublicationStatus,
@@ -194,6 +195,24 @@ export async function deleteBookCategory(id: string): Promise<void> {
   revalidatePath('/books');
   revalidatePath('/books/[slug]', 'page');
   redirect('/admin/books/categories?deleted=1');
+}
+
+export async function prepareEbookCheckout(id: string): Promise<void> {
+  await requireAdmin();
+  if (!uuidPattern.test(id)) redirect('/admin/books?error=invalid');
+
+  try {
+    await prepareEbookCommerce(id);
+  } catch (error) {
+    console.error('[admin-ebook-checkout] Setup failed', {
+      bookId: id,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    redirect(`/admin/books/${id}?checkout=error`);
+  }
+
+  revalidatePath(`/admin/books/${id}`);
+  redirect(`/admin/books/${id}?checkout=ready`);
 }
 
 export async function saveBook(formData: FormData): Promise<SaveBookResult> {
