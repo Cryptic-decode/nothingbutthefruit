@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 const navigation = [
   { href: '/admin', label: 'Overview', exact: true },
   { href: '/admin/books', label: 'Books', exact: false },
+  { href: '/admin/orders', label: 'Orders', exact: false },
 ];
 
 export default function AdminNavigation() {

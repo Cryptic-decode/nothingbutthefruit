@@ -55,6 +55,7 @@ export interface EbookDownloadEmailData {
   bookTitle: string;
   downloadUrl: string;
   orderId: string;
+  deliveryAttemptId?: string;
 }
 
 function escapeHtml(value: string): string {
@@ -99,7 +100,11 @@ export async function sendEbookDownloadEmail(data: EbookDownloadEmailData) {
           </body>
         </html>`,
     },
-    { idempotencyKey: `ebook-delivery-${data.orderId}` }
+    {
+      idempotencyKey: data.deliveryAttemptId
+        ? `ebook-delivery-${data.orderId}-${data.deliveryAttemptId}`
+        : `ebook-delivery-${data.orderId}`,
+    }
   );
 
   if (error) {
