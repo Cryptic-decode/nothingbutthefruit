@@ -22,6 +22,11 @@ import {
   toStorefrontPhysicalBook,
 } from '../../lib/catalog';
 import type { PublishedBook } from '../../lib/catalog';
+import { getEbookCommerceSetup } from '../../lib/commerce/stripe-catalog';
+import {
+  getStripeCheckoutMode,
+  isStripeCheckoutEnabled,
+} from '../../lib/stripe/server';
 import { entityIds, siteConfig } from '../../lib/site';
 
 interface BookPageProps {
@@ -99,7 +104,25 @@ export default async function BookDetailPage({ params }: BookPageProps) {
   const { slug } = await params;
   const resolved = await resolveBook(slug);
   if (!resolved) notFound();
-  if (resolved.format === 'ebook') return <EbookDetail book={resolved.book} />;
+  if (resolved.format === 'ebook') {
+    const commerceSetup = await getEbookCommerceSetup(resolved.book.id);
+    let checkoutMode: 'test' | 'live' | null = null;
+
+    if (commerceSetup.status === 'active') {
+      try {
+        if (isStripeCheckoutEnabled()) {
+          checkoutMode = getStripeCheckoutMode();
+        }
+      } catch (error) {
+        console.error('[ebook-detail] Checkout configuration is unavailable', {
+          bookId: resolved.book.id,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    return <EbookDetail book={resolved.book} checkoutMode={checkoutMode} />;
+  }
 
   const book = resolved.book;
 

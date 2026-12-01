@@ -7,10 +7,10 @@ import { getEbookCommerceSetup } from '@/app/lib/commerce/stripe-catalog';
 import ConfirmActionButton from '../../components/ConfirmActionButton';
 import BookForm from '../BookForm';
 import BookSaveSuccessDialog from '../BookSaveSuccessDialog';
+import EbookCheckoutPanel from '../EbookCheckoutPanel';
 import {
   archiveBook,
   deleteBook,
-  prepareEbookCheckout,
   restoreBook,
 } from '../actions';
 import { getBookCategories } from '../category-data';
@@ -52,7 +52,6 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
 
   const archiveAction = archiveBook.bind(null, book.id);
   const deleteAction = deleteBook.bind(null, book.id);
-  const prepareCheckoutAction = prepareEbookCheckout.bind(null, book.id);
   const restoreAction = restoreBook.bind(null, book.id);
 
   return (
@@ -136,58 +135,6 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
         </p>
       )}
 
-      {commerceSetup && (
-        <section className="mt-9 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-purple-700">
-                Test payment setup
-              </p>
-              <h2 className="mt-2 font-playfair text-2xl font-semibold text-gray-950">
-                Stripe Checkout
-              </h2>
-              {commerceSetup.status === 'unavailable' ? (
-                <p className="mt-2 text-sm leading-6 text-red-700">
-                  Add the server-only Supabase service-role key before preparing checkout.
-                </p>
-              ) : book.status !== 'published' ? (
-                <p className="mt-2 text-sm leading-6 text-gray-600">
-                  Publish this eBook before preparing its Stripe product and price.
-                </p>
-              ) : commerceSetup.status === 'active' ? (
-                <p className="mt-2 text-sm leading-6 text-emerald-800">
-                  The Stripe test product and current price are ready. Refresh the setup after changing the title, description, or price.
-                </p>
-              ) : (
-                <p className="mt-2 text-sm leading-6 text-gray-600">
-                  Create the Stripe test product and price for this published eBook.
-                </p>
-              )}
-            </div>
-
-            {commerceSetup.status !== 'unavailable' && book.status === 'published' && (
-              <ConfirmActionButton
-                action={prepareCheckoutAction}
-                title={
-                  commerceSetup.status === 'active'
-                    ? 'Refresh this test checkout setup?'
-                    : 'Prepare test checkout for this eBook?'
-                }
-                description="This updates the eBook’s product and current price in the connected Stripe test account. It does not enable customer purchasing yet."
-                triggerLabel={
-                  commerceSetup.status === 'active'
-                    ? 'Refresh Stripe setup'
-                    : 'Prepare Stripe checkout'
-                }
-                confirmLabel="Yes, prepare it"
-                pendingLabel="Preparing…"
-                triggerClassName="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border-2 border-purple-700 px-5 py-2.5 text-sm font-bold text-purple-700 transition-colors hover:bg-purple-50 hover:text-purple-900"
-              />
-            )}
-          </div>
-        </section>
-      )}
-
       <div className="mt-9">
         {categoryCatalog.error ? (
           <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-900">
@@ -199,6 +146,14 @@ export default async function EditBookPage({ params, searchParams }: EditBookPag
             book={book}
             categories={categoryCatalog.categories}
             coverPreviewUrl={coverPreviewUrl}
+            paymentSetup={
+              <EbookCheckoutPanel
+                bookId={book.id}
+                bookStatus={book.status}
+                commerceStatus={commerceSetup?.status}
+                isSavedEbook={book.product_type === 'ebook'}
+              />
+            }
           />
         )}
       </div>

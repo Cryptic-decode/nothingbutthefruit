@@ -149,7 +149,7 @@ export default async function BooksPage({ searchParams }: BooksPageProps) {
             <p className="mt-4 max-w-2xl leading-7 text-gray-600">
               {activeFormat === 'physical'
                 ? 'Explore personal growth, devotional, marriage, and discipleship resources by Pastor Demetria Bass.'
-                : 'Browse digital editions published by Pastor Demetria Bass. Online purchasing and instant downloads are coming soon.'}
+                : 'Browse digital editions published by Pastor Demetria Bass and continue to secure Stripe checkout from each eBook page.'}
             </p>
           </div>
 

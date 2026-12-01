@@ -51,7 +51,7 @@ export default function EbookCard({ book }: EbookCardProps) {
               ${book.price.toFixed(2)}
             </span>
             <span className="inline-flex items-center gap-1.5 text-sm font-bold text-purple-700">
-              View book
+              View &amp; buy
               <svg
                 aria-hidden="true"
                 className="h-4 w-4 transition-transform group-hover:translate-x-1"

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useId, useRef, useState } from 'react';
+import { FormEvent, type ReactNode, useId, useRef, useState } from 'react';
 import SelectField, { type SelectValue } from '@/app/components/ui/SelectField';
 import { createClient } from '@/app/lib/supabase/client';
 import type {
@@ -20,6 +20,7 @@ interface BookFormProps {
   book?: BookRow;
   categories: BookCategoryOption[];
   coverPreviewUrl?: string | null;
+  paymentSetup?: ReactNode;
 }
 
 const productOptions = [
@@ -96,7 +97,12 @@ function getStatusConfirmation(
   return null;
 }
 
-export default function BookForm({ book, categories, coverPreviewUrl }: BookFormProps) {
+export default function BookForm({
+  book,
+  categories,
+  coverPreviewUrl,
+  paymentSetup,
+}: BookFormProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
@@ -256,8 +262,13 @@ export default function BookForm({ book, categories, coverPreviewUrl }: BookForm
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="space-y-6 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8">
+    <>
+      <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit}
+          className="space-y-6 rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8"
+        >
         {message && (
           <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
             {message}
@@ -412,10 +423,10 @@ export default function BookForm({ book, categories, coverPreviewUrl }: BookForm
             currentFileName={fileNameFromPath(book?.ebook_path ?? null)}
           />
         )}
-      </div>
+        </form>
 
-      <aside className="space-y-5 xl:sticky xl:top-6 xl:self-start">
-        <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
+        <aside className="space-y-5 xl:sticky xl:top-6 xl:self-start">
+          <div className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm">
           <label htmlFor="book-status" className="mb-2 block text-sm font-bold text-gray-900">
             Status
           </label>
@@ -431,7 +442,8 @@ export default function BookForm({ book, categories, coverPreviewUrl }: BookForm
           </p>
           <button
             ref={submitButtonRef}
-            type="submit"
+            type="button"
+            onClick={() => formRef.current?.requestSubmit()}
             disabled={isSubmitting}
             className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-brand-gold px-6 py-3 font-bold text-brand-black shadow-md transition-[background-color,box-shadow,transform] hover:-translate-y-0.5 hover:bg-amber-500 hover:shadow-lg active:translate-y-0 disabled:cursor-wait disabled:opacity-70 disabled:transform-none"
           >
@@ -443,18 +455,21 @@ export default function BookForm({ book, categories, coverPreviewUrl }: BookForm
           >
             Cancel
           </Link>
-        </div>
+          </div>
 
-        <div className="rounded-2xl border border-purple-200 bg-purple-50 p-5">
-          <p className="font-bold text-purple-950">Before publishing</p>
-          <ul className="mt-3 space-y-2 text-sm leading-6 text-purple-900">
-            <li>Complete the description and price.</li>
-            <li>Select a category.</li>
-            <li>Add a cover image.</li>
-            {productType === 'ebook' && <li>Add the downloadable eBook file.</li>}
-          </ul>
-        </div>
-      </aside>
+          <div className="rounded-2xl border border-purple-200 bg-purple-50 p-5">
+            <p className="font-bold text-purple-950">Before publishing</p>
+            <ul className="mt-3 space-y-2 text-sm leading-6 text-purple-900">
+              <li>Complete the description and price.</li>
+              <li>Select a category.</li>
+              <li>Add a cover image.</li>
+              {productType === 'ebook' && <li>Add the downloadable eBook file.</li>}
+            </ul>
+          </div>
+
+          {productType === 'ebook' && paymentSetup}
+        </aside>
+      </div>
 
       {statusConfirmation && (
         <dialog
@@ -500,6 +515,6 @@ export default function BookForm({ book, categories, coverPreviewUrl }: BookForm
           </div>
         </dialog>
       )}
-    </form>
+    </>
   );
 }

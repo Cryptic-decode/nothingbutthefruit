@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdmin } from '@/app/lib/supabase/auth';
 import BookForm from '../BookForm';
+import EbookCheckoutPanel from '../EbookCheckoutPanel';
 import { getBookCategories } from '../category-data';
 
 export const metadata: Metadata = {
@@ -33,7 +34,10 @@ export default async function NewBookPage() {
             <p className="mt-1 text-sm">Refresh the page before creating this book.</p>
           </div>
         ) : (
-          <BookForm categories={categoryCatalog.categories} />
+          <BookForm
+            categories={categoryCatalog.categories}
+            paymentSetup={<EbookCheckoutPanel />}
+          />
         )}
       </div>
     </div>

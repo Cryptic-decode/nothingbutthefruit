@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/app/lib/supabase/admin';
 import { getClientIp, isRateLimited } from '@/app/lib/rateLimit';
-import { getStripeClient } from '@/app/lib/stripe/server';
+import {
+  getStripeClient,
+  isStripeCheckoutEnabled,
+} from '@/app/lib/stripe/server';
 
 export const runtime = 'nodejs';
 
@@ -59,6 +62,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const applicationOrigin = getApplicationOrigin();
+
+    if (!isStripeCheckoutEnabled()) {
+      return jsonResponse(
+        {
+          error: 'Checkout is not enabled in this environment.',
+          code: 'checkout_unavailable',
+        },
+        503,
+        requestId
+      );
+    }
 
     if (!isSameOrigin(request, applicationOrigin)) {
       return jsonResponse({ error: 'Request origin is not allowed.' }, 403, requestId);
@@ -163,7 +177,10 @@ export async function POST(request: NextRequest) {
       }
 
       return jsonResponse(
-        { error: 'This checkout attempt has ended. Please start again.' },
+        {
+          error: 'This checkout attempt has ended. Please start again.',
+          code: 'checkout_ended',
+        },
         409,
         requestId
       );
@@ -209,7 +226,10 @@ export async function POST(request: NextRequest) {
 
     if (order.status !== 'pending_checkout') {
       return jsonResponse(
-        { error: 'This checkout attempt has ended. Please start again.' },
+        {
+          error: 'This checkout attempt has ended. Please start again.',
+          code: 'checkout_ended',
+        },
         409,
         requestId
       );

@@ -4,6 +4,8 @@ import Stripe from 'stripe';
 
 let stripeClient: Stripe | undefined;
 
+export type StripeCheckoutMode = 'test' | 'live';
+
 function getStripeSecretKey(): string {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
 
@@ -21,6 +23,20 @@ function getStripeSecretKey(): string {
   }
 
   return secretKey;
+}
+
+export function getStripeCheckoutMode(): StripeCheckoutMode {
+  return getStripeSecretKey().startsWith('sk_live_') ? 'live' : 'test';
+}
+
+export function isStripeCheckoutEnabled(): boolean {
+  const mode = getStripeCheckoutMode();
+
+  return (
+    mode === 'live' ||
+    process.env.NODE_ENV !== 'production' ||
+    process.env.STRIPE_TEST_CHECKOUT_ENABLED === 'true'
+  );
 }
 
 export function getStripeClient(): Stripe {

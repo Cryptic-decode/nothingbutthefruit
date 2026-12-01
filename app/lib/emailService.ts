@@ -50,6 +50,65 @@ export interface BookOrderFormData {
   bookPrice: number;
 }
 
+export interface EbookDownloadEmailData {
+  email: string;
+  bookTitle: string;
+  downloadUrl: string;
+  orderId: string;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;',
+      })[character] ?? character
+  );
+}
+
+export async function sendEbookDownloadEmail(data: EbookDownloadEmailData) {
+  const resend = getResendClient();
+  const safeTitle = escapeHtml(data.bookTitle);
+  const safeUrl = escapeHtml(data.downloadUrl);
+  const { data: emailData, error } = await resend.emails.send(
+    {
+      from: getFromAddress(),
+      to: [data.email],
+      subject: `Your eBook is ready: ${data.bookTitle}`,
+      text: `Thank you for your purchase.\n\nDownload ${data.bookTitle}:\n${data.downloadUrl}\n\nYou can use this secure link again if you need a fresh download. Please do not share it.`,
+      html: `
+        <!doctype html>
+        <html>
+          <body style="margin:0;background:#faf7f2;font-family:Arial,sans-serif;color:#111827">
+            <div style="max-width:600px;margin:0 auto;padding:32px 20px">
+              <div style="background:#ffffff;border:1px solid #e7e5e4;border-radius:20px;padding:32px">
+                <p style="margin:0;color:#6b21a8;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Nothing But The Fruit</p>
+                <h1 style="margin:16px 0 0;font-family:Georgia,serif;font-size:34px;line-height:1.15">Your eBook is ready</h1>
+                <p style="margin:20px 0 0;color:#4b5563;font-size:16px;line-height:1.7">Thank you for purchasing <strong>${safeTitle}</strong>.</p>
+                <p style="margin:28px 0">
+                  <a href="${safeUrl}" style="display:inline-block;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:999px">Download your eBook</a>
+                </p>
+                <p style="margin:0;color:#6b7280;font-size:14px;line-height:1.7">This private link prepares a fresh download whenever you use it. Please do not share it.</p>
+              </div>
+            </div>
+          </body>
+        </html>`,
+    },
+    { idempotencyKey: `ebook-delivery-${data.orderId}` }
+  );
+
+  if (error) {
+    throw new Error(`The eBook delivery email could not be sent: ${error.message}`);
+  }
+
+  return { success: true, messageId: emailData?.id };
+}
+
 export async function sendBulkBookOrderEmail(data: BulkBookOrderFormData) {
   try {
     const resend = getResendClient();
@@ -480,4 +539,3 @@ Reply directly to: ${data.email}
     throw new Error('Failed to send email');
   }
 }
-
